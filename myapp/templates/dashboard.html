@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+{# dashboard.html - Data Insights + Start Detection #}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDS — Dashboard</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Chart.js: draws canvas-based bar charts without backend rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0a0a1a, #0d1b2a);
+      min-height: 100vh;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .navbar-custom {
+      background: rgba(0,255,100,0.05);
+      border-bottom: 1px solid rgba(0,255,100,0.2);
+      padding: 12px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar-brand-custom {
+      color: #00ff64;
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: 1px;
+    }
+
+    .nav-links a {
+      color: rgba(255,255,255,0.6);
+      text-decoration: none;
+      margin-left: 20px;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: #00ff64; }
+
+    .page-title {
+      text-align: center;
+      padding: 30px 0 10px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00ff64, #00b4d8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-dark {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(0,255,100,0.15);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      color: rgba(255,255,255,0.7);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .stat-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .stat-table th, .stat-table td {
+      padding: 10px 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+    }
+
+    .stat-table th {
+      background: rgba(0,255,100,0.1);
+      color: #00ff64;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    .badge-attack {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-dos    { background: rgba(255,60,60,0.2);  color: #ff5050; border:1px solid #ff5050; }
+    .badge-normal { background: rgba(0,255,100,0.2);  color: #00ff64; border:1px solid #00ff64; }
+    .badge-probe  { background: rgba(255,200,0,0.2);  color: #ffc800; border:1px solid #ffc800; }
+    .badge-r2l    { background: rgba(255,100,0,0.2);  color: #ff6400; border:1px solid #ff6400; }
+    .badge-u2r    { background: rgba(200,0,255,0.2);  color: #c800ff; border:1px solid #c800ff; }
+
+    .score-val {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #00ff64;
+    }
+
+    .btn-start {
+      background: linear-gradient(135deg, #00ff64, #00b4d8);
+      border: none;
+      color: #0a0a1a;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      padding: 14px 50px;
+      border-radius: 50px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-start:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0,255,100,0.4);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar-custom">
+    <span class="navbar-brand-custom">🛡 Intrusion Detection System</span>
+    <div class="nav-links">
+      <a href="{% url 'dashboard' %}">Dashboard</a>
+      <a href="{% url 'history' %}">History</a>
+      <a href="{% url 'logout' %}">Logout ({{ username }})</a>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+
+    <div class="page-title">📊 Data Insights</div>
+    <p class="text-center" style="color:rgba(255,255,255,0.4); font-size:0.85rem;">
+      KDD CUP 99 Dataset &nbsp;|&nbsp; {{ total|default:"494,021" }} records
+    </p>
+
+    <!-- Row 1: Charts -->
+    <div class="row mt-3">
+
+      <!-- Attack Type Distribution Chart -->
+      <div class="col-md-6">
+        <div class="card-dark">
+          <div class="card-title">Attack Type Distribution</div>
+          <canvas id="attackChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Model Performance -->
+      <div class="col-md-6">
+        <div class="card-dark">
+          <div class="card-title">Model Training & Testing Score</div>
+          <canvas id="scoreChart" height="220"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Row 2: Attack Count Table + Start Detection -->
+    <div class="row">
+
+      <div class="col-md-7">
+        <div class="card-dark">
+          <div class="card-title">Attack Type Count</div>
+          <table class="stat-table">
+            <thead>
+              <tr>
+                <th>Attack Type</th>
+                <th>Count</th>
+                <th>Percentage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for label, count, pct in attack_rows %}
+              <tr>
+                <td><span class="badge-attack badge-{{ label }}">{{ label|upper }}</span></td>
+                <td>{{ count|floatformat:"0" }}</td>
+                <td>{{ pct }}%</td>
+              </tr>
+              {% endfor %}
+
+              <!-- Fallback: use template variables directly if attack_rows not set -->
+              {% if not attack_rows %}
+              <tr><td><span class="badge-attack badge-dos">DOS</span></td><td>{{ dos }}</td><td>—</td></tr>
+              <tr><td><span class="badge-attack badge-normal">NORMAL</span></td><td>{{ normal }}</td><td>—</td></tr>
+              <tr><td><span class="badge-attack badge-probe">PROBE</span></td><td>{{ probe }}</td><td>—</td></tr>
+              <tr><td><span class="badge-attack badge-r2l">R2L</span></td><td>{{ r2l }}</td><td>—</td></tr>
+              <tr><td><span class="badge-attack badge-u2r">U2R</span></td><td>{{ u2r }}</td><td>—</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col-md-5">
+        <div class="card-dark text-center">
+          <div class="card-title">Accuracy Scores</div>
+          <div class="mb-3">
+            <div style="color:rgba(255,255,255,0.5); font-size:0.8rem;">Training Score</div>
+            <div class="score-val">{{ train_score }}</div>
+          </div>
+          <div class="mb-4">
+            <div style="color:rgba(255,255,255,0.5); font-size:0.8rem;">Testing Score</div>
+            <div class="score-val" style="color:#00b4d8;">{{ test_score }}</div>
+          </div>
+
+          <!-- POST form → dashboard() view → redirect to home (step 1) -->
+          <form method="POST" action="{% url 'dashboard' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-start">
+              🚀 Start Detection
+            </button>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /container -->
+
+  <!-- Chart.js scripts — data values injected from Django context -->
+  <script>
+    // Attack Type Bar Chart
+    const attackCtx = document.getElementById('attackChart');
+    new Chart(attackCtx, {
+      type: 'bar',
+      data: {
+        labels: ['DoS', 'Normal', 'Probe', 'R2L', 'U2R'],
+        datasets: [{
+          label: 'Count',
+          data: [{{ dos }}, {{ normal }}, {{ probe }}, {{ r2l }}, {{ u2r }}],
+          backgroundColor: [
+            'rgba(255,80,80,0.7)',
+            'rgba(0,255,100,0.7)',
+            'rgba(255,200,0,0.7)',
+            'rgba(255,100,0,0.7)',
+            'rgba(200,0,255,0.7)',
+          ],
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { display: false } },
+          y: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    // Accuracy Scores Bar Chart
+    const scoreCtx = document.getElementById('scoreChart');
+    new Chart(scoreCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Training Accuracy', 'Testing Accuracy'],
+        datasets: [{
+          label: 'Score',
+          data: [{{ train_score }}, {{ test_score }}],
+          backgroundColor: ['rgba(0,255,100,0.7)', 'rgba(0,180,216,0.7)'],
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { display: false } },
+          y: {
+            min: 0.95, max: 1.0,
+            ticks: { color: 'rgba(255,255,255,0.6)' },
+            grid: { color: 'rgba(255,255,255,0.05)' }
+          }
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>

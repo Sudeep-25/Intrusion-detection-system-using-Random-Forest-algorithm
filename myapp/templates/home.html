@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<!--
+  home.html — Detection Step 1 (Features 1–12)
+  =============================================
+  User fills in the first set of network traffic features.
+  On submit → home() view saves them in session → redirects to home_2.html
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDS — Detection Step 1 of 3</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0a0a1a, #0d1b2a);
+      min-height: 100vh;
+      color: #fff;
+      font-family: 'Segoe UI', sans-serif;
+      padding: 30px 0;
+    }
+
+    .navbar-custom {
+      background: rgba(0,255,100,0.05);
+      border-bottom: 1px solid rgba(0,255,100,0.2);
+      padding: 12px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .navbar-brand-custom { color: #00ff64; font-weight: 700; letter-spacing: 1px; }
+
+    .progress-bar-wrap {
+      background: rgba(255,255,255,0.08);
+      border-radius: 10px;
+      height: 6px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00ff64, #00b4d8);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+    }
+
+    .form-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(0,255,100,0.15);
+      border-radius: 20px;
+      padding: 36px 40px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .form-card h3 {
+      color: #00ff64;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .step-badge {
+      background: rgba(0,255,100,0.1);
+      color: #00ff64;
+      border: 1px solid rgba(0,255,100,0.3);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      color: rgba(255,255,255,0.6);
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      background: rgba(255,255,255,0.07) !important;
+      border: 1px solid rgba(0,255,100,0.2) !important;
+      color: #fff !important;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: #00ff64 !important;
+      box-shadow: 0 0 0 3px rgba(0,255,100,0.15) !important;
+      background: rgba(255,255,255,0.1) !important;
+    }
+
+    .hint {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.35);
+      margin-top: 2px;
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, #00ff64, #00b4d8);
+      border: none;
+      color: #0a0a1a;
+      font-weight: 700;
+      padding: 12px 40px;
+      border-radius: 50px;
+      font-size: 1rem;
+      transition: all 0.3s;
+    }
+
+    .btn-next:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,255,100,0.4);
+    }
+
+    .section-divider {
+      color: rgba(255,255,255,0.3);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 6px;
+      margin: 20px 0 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar-custom">
+    <span class="navbar-brand-custom">🛡 Intrusion Detection System</span>
+    <a href="{% url 'dashboard' %}" style="color:rgba(255,255,255,0.5); text-decoration:none; font-size:0.9rem;">
+      ← Back to Dashboard
+    </a>
+  </nav>
+
+  <div class="container">
+
+    <!-- Progress Bar: Step 1/3 → 33% -->
+    <div class="progress-bar-wrap" style="max-width:800px; margin:0 auto 24px;">
+      <div class="progress-fill" style="width:33%"></div>
+    </div>
+    <p style="text-align:center; color:rgba(255,255,255,0.4); font-size:0.8rem; margin-bottom:24px;">
+      Step 1 of 3 — Basic Connection Features
+    </p>
+
+    <div class="form-card">
+      <div class="step-badge">STEP 1 / 3</div>
+      <h3>Provide Details for Detection</h3>
+      <p style="color:rgba(255,255,255,0.4); font-size:0.85rem; margin-bottom:24px;">
+        Enter the network connection features below. The Random Forest model will
+        analyse these to classify the traffic.
+      </p>
+
+      <!--
+        POST form → home() view in views.py
+        name attributes MUST match what request.POST.get('name') expects in the view.
+      -->
+      <form method="POST" action="{% url 'home' %}">
+        {% csrf_token %}
+
+        <div class="section-divider">Basic Connection Attributes</div>
+        <div class="row g-3">
+
+          <div class="col-md-6">
+            <label class="form-label">duration</label>
+            <input type="number" step="any" name="duration" class="form-control" placeholder="0" value="0" required>
+            <div class="hint">Length (seconds) of the TCP connection</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">protocol_type</label>
+            <input type="number" name="protocol_type" class="form-control" placeholder="0=tcp, 1=udp, 2=icmp" value="0" required>
+            <div class="hint">Protocol encoded as integer: 0=tcp, 1=udp, 2=icmp</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">flag</label>
+            <input type="number" name="flag" class="form-control" placeholder="e.g. 0–10" value="0" required>
+            <div class="hint">Connection status flag (encoded integer)</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">src_bytes</label>
+            <input type="number" name="src_bytes" class="form-control" placeholder="e.g. 181" value="0" required>
+            <div class="hint">Bytes sent from source to destination</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">dst_bytes</label>
+            <input type="number" name="dst_bytes" class="form-control" placeholder="e.g. 5450" value="0" required>
+            <div class="hint">Bytes sent from destination to source</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">land</label>
+            <input type="number" name="land" class="form-control" placeholder="0 or 1" value="0" min="0" max="1" required>
+            <div class="hint">1 if source and destination host/port are the same, else 0</div>
+          </div>
+
+        </div>
+
+        <div class="section-divider">Packet-Level Features</div>
+        <div class="row g-3">
+
+          <div class="col-md-6">
+            <label class="form-label">wrong_fragment</label>
+            <input type="number" name="wrong_fragment" class="form-control" placeholder="e.g. 0" value="0" required>
+            <div class="hint">Number of wrong fragments in the connection</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">urgent</label>
+            <input type="number" name="urgent" class="form-control" placeholder="e.g. 0" value="0" required>
+            <div class="hint">Number of urgent packets in the connection</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">hot</label>
+            <input type="number" name="hot" class="form-control" placeholder="e.g. 0" value="0" required>
+            <div class="hint">Number of "hot" indicators in the content</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">num_failed_logins</label>
+            <input type="number" name="num_failed_logins" class="form-control" placeholder="e.g. 0" value="0" required>
+            <div class="hint">Number of failed login attempts</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">logged_in</label>
+            <input type="number" name="logged_in" class="form-control" placeholder="0 or 1" value="0" min="0" max="1" required>
+            <div class="hint">1 if successfully logged in to the host, else 0</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">num_compromised</label>
+            <input type="number" name="num_compromised" class="form-control" placeholder="e.g. 0" value="0" required>
+            <div class="hint">Number of compromised conditions in the connection</div>
+          </div>
+
+        </div>
+
+        <div class="text-center mt-4">
+          <button type="submit" class="btn btn-next">
+            Next Step →
+          </button>
+        </div>
+
+      </form>
+    </div>
+
+  </div><!-- /container -->
+
+</body>
+</html>
